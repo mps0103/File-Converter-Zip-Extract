@@ -9,6 +9,7 @@ import {AppDialog} from '@/components/AppDialog';
 import {QuotaGate} from '@/components/QuotaGate';
 import {FileGlyph} from '@/components/FileGlyph';
 import {GradientButton} from '@/components/GradientButton';
+import {AudioRangePicker, msToClock, type PickerState} from '@/components/AudioRangePicker';
 import {ProgressRing, RING_SETTLE_MS} from '@/components/ProgressRing';
 import {toolById, type OptionValues, type ToolOption} from '@/convert/catalog';
 import {convert, inspectFile, type ConvertOptions, type InfoRow} from '@/convert/engine';
@@ -64,6 +65,13 @@ export const ConvertScreen = ({route, navigation}: Props) => {
   const values: OptionValues = options.values ?? {};
   const setValue = (key: string, value: string | number | boolean) =>
     setOptions(o => ({...o, values: {...o.values, [key]: value}}));
+
+  // Trim audio and the ringtone maker choose their part on a bar they can listen to.
+  // The typed times stay as the way in when the sound cannot be shown or played.
+  const cutMode = tool.id === 'audio-trim' ? 'range' : tool.id === 'ringtone' ? 'window' : null;
+  const [cutState, setCutState] = useState<PickerState>('loading');
+  const hidesTypedTimes = (opt: ToolOption) =>
+    cutMode !== null && cutState !== 'failed' && (opt.key === 'start' || opt.key === 'end');
 
   const pick = useCallback(async () => {
     try {
@@ -206,9 +214,27 @@ export const ConvertScreen = ({route, navigation}: Props) => {
         </Animated.View>
       ) : null}
 
+      {cutMode && files.length > 0 ? (
+        <AudioRangePicker
+          key={files[0].uri}
+          uri={files[0].uri}
+          mode={cutMode}
+          windowMs={Number(values.length) || 20000}
+          fade={values.fade === true}
+          locked={busy}
+          onState={setCutState}
+          onChange={(s, e) =>
+            setOptions(o => ({
+              ...o,
+              values: {...o.values, start: msToClock(s), ...(cutMode === 'range' ? {end: e > 0 ? msToClock(e) : ''} : {})},
+            }))
+          }
+        />
+      ) : null}
+
       {tool.options && files.length > 0
         ? tool.options
-            .filter(opt => !opt.show || opt.show(values))
+            .filter(opt => (!opt.show || opt.show(values)) && !hidesTypedTimes(opt))
             .map(opt => (
               <Animated.View key={opt.key} entering={FadeIn} style={styles.options}>
                 <OptionField opt={opt} values={values} onChange={setValue} />

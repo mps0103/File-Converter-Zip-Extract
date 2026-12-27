@@ -162,7 +162,24 @@ type MediaEditBridgeType = {
     hasVideo: boolean;
     hasAudio: boolean;
   }>;
+  /** The loudness of a sound along its length as `bars` values from 0 to 1. Writes nothing. */
+  waveform(uri: string, bars: number): Promise<number[]>;
   cancel(): void;
+};
+
+type AudioPreviewBridgeType = {
+  /** Gets a sound ready to play and answers with its length in ms. Rejects if it cannot be played. */
+  load(uri: string): Promise<number>;
+  /** Fades and volume for the preview, so it sounds like what the tool will write. */
+  setEffects(gain: number, fadeInMs: number, fadeOutMs: number, loop: boolean): void;
+  /** Plays fromMs to toMs and stops there (0 for toMs plays to the end). */
+  play(fromMs: number, toMs: number): void;
+  pause(): void;
+  seekTo(ms: number): void;
+  /** Pauses and goes back to the start of the part. */
+  stop(): void;
+  /** Lets go of the player. Call when the screen goes away. */
+  release(): void;
 };
 
 /** What the app can write. RAR is deliberately absent — the format is proprietary
@@ -271,6 +288,20 @@ export const ImageEditBridge: ImageEditBridgeType =
 export const MediaEditBridge: MediaEditBridgeType =
   (NativeModules.MediaEdit as MediaEditBridgeType) ??
   new Proxy({} as MediaEditBridgeType, {get: () => missing});
+
+export const AudioPreviewBridge: AudioPreviewBridgeType =
+  (NativeModules.AudioPreview as AudioPreviewBridgeType) ??
+  new Proxy({} as AudioPreviewBridgeType, {get: () => missing});
+
+/**
+ * Where the preview player is, about ten times a second while it plays. A position of -1
+ * means the app went to the background and the player was let go.
+ */
+export const onPreviewPosition = (fn: (p: {positionMs: number; playing: boolean}) => void) => {
+  const emitter = new NativeEventEmitter(NativeModules.AudioPreview);
+  const sub = emitter.addListener('previewPosition', fn);
+  return () => sub.remove();
+};
 
 export const ArchiveBridge: ArchiveBridgeType =
   (NativeModules.ArchiveBridge as ArchiveBridgeType) ??

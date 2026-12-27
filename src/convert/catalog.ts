@@ -1088,7 +1088,7 @@ export const TOOLS: Tool[] = [
       audioBitrate(192000),
     ],
     group: 'Audio tools',
-    note: 'Keeps the part between the start and end you type, as minutes and seconds. An MP3 cut to MP3 is copied without re-encoding, so it loses nothing; any other cut is re-encoded.',
+    note: 'Keeps the part between the start and end. Drag on the bar to choose them and press Play to hear it first; if the sound cannot be shown, type the times instead, as minutes and seconds. An MP3 cut to MP3 is copied without re-encoding, so it loses nothing; any other cut is re-encoded.',
   },
   {
     id: 'audio-merge',
@@ -1125,7 +1125,7 @@ export const TOOLS: Tool[] = [
       audioFormat('m4a', ['mp3', 'm4a']),
     ],
     group: 'Audio tools',
-    note: 'Cuts a short part out of a song to use as a ringtone. This saves the file to Downloads only; to set it as your ringtone, open it from there or pick it in the sound settings of your phone.',
+    note: 'Cuts a short part out of a song to use as a ringtone. Slide the block along the song and listen before you save. This saves the file to Downloads only; to set it as your ringtone, open it from there or pick it in the sound settings of your phone.',
   },
   {
     id: 'audio-volume',

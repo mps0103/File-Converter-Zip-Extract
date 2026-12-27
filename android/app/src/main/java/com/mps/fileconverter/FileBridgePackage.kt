@@ -9,7 +9,7 @@ class FileBridgePackage : ReactPackage {
     override fun createNativeModules(ctx: ReactApplicationContext): List<NativeModule> {
         // Work folders left behind by a run the system killed part-way.
         DownloadsWriter.purgeStaleWork(ctx)
-        return listOf(FileBridgeModule(ctx), ArchiveModule(ctx), BillingModule(ctx), PdfToolsModule(ctx), PdfEditModule(ctx), ImageEditModule(ctx), MediaEditModule(ctx))
+        return listOf(FileBridgeModule(ctx), ArchiveModule(ctx), BillingModule(ctx), PdfToolsModule(ctx), PdfEditModule(ctx), ImageEditModule(ctx), MediaEditModule(ctx), AudioPreviewModule(ctx))
     }
 
     override fun createViewManagers(ctx: ReactApplicationContext): List<ViewManager<*, *>> =

@@ -33,13 +33,11 @@ import type {ToolId} from '@/convert/catalog';
 export type Startup = {done: number; total: number; label: string};
 
 /**
- * The longest a start-up step may hold the app. Billing and ads both talk to Google
- * and a phone with no signal, or an ad consent form waiting for an answer, would
- * otherwise hold the whole app on this screen. The cap only decides when to stop
+ * The longest a start-up step may hold the app. Billing talks to Google, and a phone
+ * with no signal would otherwise hold the whole app on this screen. The cap only decides when to stop
  * waiting; it is not progress, and the step still counts as done when it passes.
  */
 const BILLING_WAIT_MS = 4000;
-const ADS_WAIT_MS = 5000;
 
 /** Most rows one conversion adds to Recent files. */
 const MAX_HISTORY_PER_RUN = 5;
@@ -81,7 +79,7 @@ export const AppStateProvider = ({
   start?: boolean;
 }) => {
   const [ready, setReady] = useState(false);
-  const [startup, setStartup] = useState<Startup>({done: 0, total: 5, label: 'Getting started'});
+  const [startup, setStartup] = useState<Startup>({done: 0, total: 4, label: 'Getting started'});
   const [entitlement, setEntitlement] = useState<Entitlement>({premium: false});
   const [testEntitlement, setTestState] = useState<TestEntitlement | null>(null);
   const [used, setUsed] = useState(0);
@@ -96,7 +94,7 @@ export const AppStateProvider = ({
   useEffect(() => {
     if (!start) return;
     let alive = true;
-    const total = 5;
+    const total = 4;
     const report = (done: number, label: string) => alive && setStartup({done, total, label});
 
     (async () => {
@@ -121,15 +119,11 @@ export const AppStateProvider = ({
       await settleWithin(initBilling(), BILLING_WAIT_MS);
       if (!alive) return;
 
-      // The override decides this too, so "testing as premium" starts a session
-      // with no ad SDK running at all rather than one that merely hides them.
-      report(4, 'Preparing ads');
-      if (!(override ? override === 'premium' : cached.premium)) {
-        await settleWithin(initAds(), ADS_WAIT_MS);
-      }
-      if (!alive) return;
-
-      report(5, 'Ready');
+      // Ads are deliberately not a start-up step. Nothing in the app needs an ad to be
+      // ready, and waiting on the consent check and the ad SDK held every launch on
+      // this screen for up to five seconds. They start in the background once the app
+      // is ready (the effect below), and the banner stays hidden until one has loaded.
+      report(4, 'Ready');
       setReady(true);
     })();
 

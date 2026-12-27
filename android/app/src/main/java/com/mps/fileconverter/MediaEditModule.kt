@@ -521,6 +521,48 @@ class MediaEditModule(private val ctx: ReactApplicationContext) : ReactContextBa
 
     // --------------------------------------------------------- audio internals
 
+    /**
+     * The loudness of a sound along its length, as [bars] values from 0 to 1, for the
+     * picture the trim bar is drawn over. Nothing is written. The sound is decoded the
+     * way a conversion would decode it, so a file that cannot be drawn here could not
+     * be cut either.
+     */
+    @ReactMethod
+    fun waveform(uriString: String, bars: Int, promise: Promise) {
+        worker.execute {
+            try {
+                // Jobs run one at a time on this worker, so clearing the flag here
+                // cannot undo the Stop of a running conversion.
+                cancelled.set(false)
+                val uri = toUri(uriString)
+                val n = bars.coerceIn(10, 1000)
+                val durUs = durationUs(uri).coerceAtLeast(1)
+                val peaks = FloatArray(n)
+                var framesSeen = 0L
+                decode(uri, 0, 0) { pcm, frames, rate, channels ->
+                    for (f in 0 until frames) {
+                        val tUs = (framesSeen + f) * 1_000_000L / rate
+                        val bar = (tUs * n / durUs).toInt().coerceIn(0, n - 1)
+                        var peak = 0
+                        for (c in 0 until channels) {
+                            val s = pcm[f * channels + c].toInt()
+                            val a = if (s < 0) -s else s
+                            if (a > peak) peak = a
+                        }
+                        val v = peak / 32768f
+                        if (v > peaks[bar]) peaks[bar] = v
+                    }
+                    framesSeen += frames
+                }
+                promise.resolve(Arguments.createArray().apply { peaks.forEach { pushDouble(it.toDouble()) } })
+            } catch (e: NoAudioException) {
+                promise.reject("no_audio", "This file has no sound track.")
+            } catch (e: Exception) {
+                promise.reject("waveform_failed", e.message ?: "The sound could not be read.", e)
+            }
+        }
+    }
+
     private class CancelledException : Exception()
     private class NoAudioException : Exception()
 
